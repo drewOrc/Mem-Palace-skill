@@ -6,7 +6,9 @@
 [![Claude Code](https://img.shields.io/badge/Claude_Code-compatible-blueviolet)](https://claude.ai/claude-code)
 [![Cowork](https://img.shields.io/badge/Cowork-plugin-orange)](https://claude.ai)
 
-Memory Palace is an open-source skill/plugin for **Claude Code** and **Cowork** that gives your AI assistant persistent memory across conversations. It uses a "Memory Palace" metaphor (wings, notes, tunnels) to organize knowledge so every new session picks up where the last one left off.
+**Built on [MemPalace](https://github.com/milla-jovovich/mempalace) by [Milla Jovovich](https://github.com/milla-jovovich) & [Ben Sigman](https://github.com/bensigman).** Their work on structured AI memory (wings, rooms, tunnels, ChromaDB wake-up) is the foundation this project adapts for Claude Code and Cowork.
+
+Memory Palace is an open-source skill/plugin for **Claude Code** and **Cowork** that gives your AI assistant persistent memory across conversations. It uses the MemPalace "Memory Palace" metaphor (wings, notes, tunnels) to organize knowledge so every new session picks up where the last one left off.
 
 ## The Problem
 
@@ -180,5 +182,7 @@ MIT
 
 ## Acknowledgments
 
-- [MemPalace](https://github.com/milla-jovovich/mempalace) by Milla Jovovich & Ben Sigman for the original inspiration
+This project would not exist without:
+
+- **[MemPalace](https://github.com/milla-jovovich/mempalace) by [Milla Jovovich](https://github.com/milla-jovovich) & [Ben Sigman](https://github.com/bensigman)** — the original Memory Palace architecture for AI agents. Their design of wings/rooms/tunnels, ChromaDB-backed retrieval, and the wake-up mechanism (restoring agent state in ~170 tokens) is what this entire project is built on. We adapted their architecture into a file-based skill for Claude Code and Cowork. Go star their repo.
 - The concept of [harness engineering](https://martinfowler.com/articles/harness-engineering.html) and [context engineering](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents) which this skill implements at the conversation level

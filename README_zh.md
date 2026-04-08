@@ -2,6 +2,8 @@
 
 > AI 助理的跨對話記憶系統。再也不用每次重新解釋。
 
+**基於 [MemPalace](https://github.com/milla-jovovich/mempalace)，由 [Milla Jovovich](https://github.com/milla-jovovich) 和 [Ben Sigman](https://github.com/bensigman) 設計。** 他們提出的結構化 AI 記憶架構（wings、rooms、tunnels、ChromaDB wake-up 機制）是本專案的基礎。我們將其改寫為適用於 Claude Code 和 Cowork 的檔案式 skill。
+
 ## 問題
 
 你花了一小時跟 Claude 討論架構設計。下一次對話？它什麼都不記得。你得重新解釋一遍，浪費時間。
@@ -92,5 +94,7 @@ MIT
 
 ## 致謝
 
-- [MemPalace](https://github.com/milla-jovovich/mempalace) by Milla Jovovich & Ben Sigman
+本專案的核心設計來自：
+
+- **[MemPalace](https://github.com/milla-jovovich/mempalace) by [Milla Jovovich](https://github.com/milla-jovovich) & [Ben Sigman](https://github.com/bensigman)** — 原始的 Memory Palace AI 記憶架構。Wings/rooms/tunnels 的組織方式、ChromaDB 向量檢索、以及 wake-up 機制（用 ~170 tokens 恢復 agent 狀態）都是他們的設計。本專案將其改為純檔案式架構，適配 Claude Code 和 Cowork。推薦去給他們的 repo 按星。
 - [Harness Engineering](https://martinfowler.com/articles/harness-engineering.html) 和 [Context Engineering](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents) 概念
