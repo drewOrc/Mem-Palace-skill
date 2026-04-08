@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+*.pyo
+.DS_Store
+palace_map.html
+palace_map.mermaid
+palace_stats.json
+*.skill
