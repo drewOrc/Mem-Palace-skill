@@ -17,105 +17,17 @@ Example:
 import os
 import sys
 import re
-import glob
 import argparse
 from datetime import datetime
 from pathlib import Path
 
-
-def parse_note_filename(filename):
-    """
-    Parse a note filename to extract date and title.
-    Expected format: YYYY-MM-DD_title.md or YYYY-MM-DD_title.md
-
-    Returns tuple: (date, title) or (None, filename) if parsing fails
-    """
-    if not filename.endswith('.md'):
-        return None, None
-
-    match = re.match(r'(\d{4}-\d{2}-\d{2})_(.+)\.md$', filename)
-    if match:
-        date, title = match.groups()
-        # Convert underscores to spaces in title
-        title = title.replace('_', ' ').replace('-', ' ')
-        return date, title
-
-    return None, None
-
-
-def scan_memory_structure(memory_dir):
-    """
-    Scan the memory directory and extract wings, notes, and tunnels.
-
-    Returns:
-        dict with keys:
-            - wings: {wing_name: [list of notes]}
-            - notes: {(wing_name, filename): (date, title)}
-            - tunnels: [{name, connects: [wing_a, wing_b, ...], content}]
-    """
-    memory_path = Path(memory_dir)
-
-    if not memory_path.exists():
-        raise FileNotFoundError(f"Memory directory not found: {memory_dir}")
-
-    result = {
-        'wings': {},
-        'notes': {},
-        'tunnels': []
-    }
-
-    # Scan wings
-    wings_dir = memory_path / 'wings'
-    if wings_dir.exists():
-        for wing_dir in wings_dir.iterdir():
-            if wing_dir.is_dir():
-                wing_name = wing_dir.name
-                result['wings'][wing_name] = []
-
-                # Scan note files in this wing
-                for note_file in sorted(wing_dir.glob('*.md')):
-                    date, title = parse_note_filename(note_file.name)
-                    if date and title:
-                        result['notes'][(wing_name, note_file.name)] = (date, title)
-                        result['wings'][wing_name].append((date, title, note_file.name))
-
-    # Scan tunnels
-    tunnels_dir = memory_path / 'tunnels'
-    if tunnels_dir.exists():
-        for tunnel_file in tunnels_dir.glob('*.md'):
-            tunnel_name = tunnel_file.stem
-
-            try:
-                with open(tunnel_file, 'r', encoding='utf-8') as f:
-                    content = f.read()
-
-                # Extract connects pattern: "連結的 Wings: wing-a ↔ wing-b" or similar
-                connects = []
-                # Try multiple patterns
-                patterns = [
-                    r'連結的 Wings[：:]\s*(.+?)(?:\n|$)',
-                    r'Connects[：:]\s*(.+?)(?:\n|$)',
-                    r'Wings[：:]\s*(.+?)(?:\n|$)',
-                ]
-
-                for pattern in patterns:
-                    match = re.search(pattern, content)
-                    if match:
-                        connects_str = match.group(1)
-                        # Parse wing names separated by ↔, <->, -, etc.
-                        wings = re.split(r'[↔<>-]+', connects_str)
-                        connects = [w.strip() for w in wings if w.strip()]
-                        break
-
-                result['tunnels'].append({
-                    'name': tunnel_name,
-                    'connects': connects,
-                    'content': content[:200]  # Store first 200 chars for reference
-                })
-            except Exception as e:
-                print(f"Warning: Could not parse tunnel {tunnel_file.name}: {e}", file=sys.stderr)
-
-    return result
+# Import shared utilities (with fallback for backward compatibility)
+try:
+    from palace_utils import parse_note_filename, scan_memory_structure
+except ImportError:
+    # Fallback for backward compatibility if utils not available
+    sys.path.insert(0, str(Path(__file__).parent))
+    from palace_utils import parse_note_filename, scan_memory_structure
 
 
 def sanitize_mermaid_id(text):

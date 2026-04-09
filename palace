@@ -1,0 +1,480 @@
+#!/usr/bin/env python3
+"""
+Memory Palace CLI — unified command-line interface for all palace operations.
+
+A complete memory management system for cross-conversation context and knowledge.
+Organize ideas, experiments, and findings across wings (topics), with tunnels
+(cross-topic connections) and automated saves.
+
+Usage:
+    palace [command] [options]
+
+Commands:
+    init        Initialize a new Memory Palace
+    search      Search across all notes in the palace
+    health      Run health checks and diagnostics
+    stats       Show palace statistics and token usage
+    map         Generate visual map (Mermaid + HTML)
+    export      Export to Markdown or Obsidian vault
+    import      Import conversation transcripts
+    autosave    Auto-save session findings to a wing
+    archive     Archive old notes and manage size
+    help        Show this help message
+    version     Show version information
+
+Examples:
+    palace init ./memory --wings paper research
+    palace search ./memory "cost routing"
+    palace stats ./memory
+    palace health ./memory --fix
+    palace map ./memory
+    palace export ./memory --format obsidian --output ./vault
+
+For detailed help on a command:
+    palace <command> --help
+"""
+
+import sys
+import os
+import argparse
+import importlib.util
+from pathlib import Path
+
+__version__ = "0.2.0"
+
+
+def load_script_module(script_name):
+    """
+    Load a palace script module by name.
+    Tries to load from scripts/ subdirectory.
+    """
+    # Get the scripts directory (same directory as this file)
+    scripts_dir = Path(__file__).parent / "scripts"
+    script_path = scripts_dir / f"{script_name}.py"
+
+    if not script_path.exists():
+        raise FileNotFoundError(f"Script not found: {script_name}")
+
+    # Load module from file path
+    spec = importlib.util.spec_from_file_location(script_name, script_path)
+    if spec is None or spec.loader is None:
+        raise ImportError(f"Could not load script: {script_name}")
+
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def cmd_init(args):
+    """Handle 'palace init' command."""
+    module = load_script_module("palace_init")
+    # Create a modified args namespace for the module
+    sys.argv = ["palace init", args.target_dir]
+    if args.wings:
+        sys.argv.extend(["--wings"] + args.wings)
+    if args.name:
+        sys.argv.extend(["--name", args.name])
+    if args.force:
+        sys.argv.append("--force")
+    if args.verbose:
+        sys.argv.append("-v")
+    return module.main()
+
+
+def cmd_search(args):
+    """Handle 'palace search' command."""
+    module = load_script_module("palace_search")
+    sys.argv = ["palace search", args.memory_dir, args.query]
+    if args.wing:
+        sys.argv.extend(["--wing", args.wing])
+    if args.case_sensitive:
+        sys.argv.append("--case-sensitive")
+    if args.context != 2:
+        sys.argv.extend(["--context", str(args.context)])
+    if args.verbose:
+        sys.argv.append("-v")
+    if args.no_color:
+        sys.argv.append("--no-color")
+    return module.main()
+
+
+def cmd_health(args):
+    """Handle 'palace health' command."""
+    module = load_script_module("palace_health")
+    sys.argv = ["palace health", args.memory_dir]
+    if args.fix:
+        sys.argv.append("--fix")
+    if args.json:
+        sys.argv.append("--json")
+    if args.verbose:
+        sys.argv.append("-v")
+    if args.stale_days != 30:
+        sys.argv.extend(["--stale-days", str(args.stale_days)])
+    return module.main()
+
+
+def cmd_stats(args):
+    """Handle 'palace stats' command."""
+    module = load_script_module("palace_stats")
+    sys.argv = ["palace stats", args.memory_dir]
+    return module.main()
+
+
+def cmd_map(args):
+    """Handle 'palace map' command."""
+    module = load_script_module("palace_map")
+    sys.argv = ["palace map", args.memory_dir]
+    if args.output:
+        sys.argv.extend(["--output", args.output])
+    if args.format:
+        sys.argv.extend(["--format", args.format])
+    if args.verbose:
+        sys.argv.append("-v")
+    return module.main()
+
+
+def cmd_export(args):
+    """Handle 'palace export' command."""
+    module = load_script_module("palace_export")
+    sys.argv = ["palace export", args.memory_dir]
+    if args.format:
+        sys.argv.extend(["--format", args.format])
+    if args.output:
+        sys.argv.extend(["--output", args.output])
+    return module.main()
+
+
+def cmd_import(args):
+    """Handle 'palace import' command."""
+    module = load_script_module("palace_import")
+    sys.argv = ["palace import", args.transcript_file, args.memory_dir]
+    if args.wing:
+        sys.argv.extend(["--wing", args.wing])
+    if args.date:
+        sys.argv.extend(["--date", args.date])
+    if args.dry_run:
+        sys.argv.append("--dry-run")
+    return module.main()
+
+
+def cmd_autosave(args):
+    """Handle 'palace autosave' command."""
+    module = load_script_module("palace_autosave")
+    sys.argv = ["palace autosave", args.memory_dir]
+    if args.summary:
+        sys.argv.extend(["--summary", args.summary])
+    if args.wing:
+        sys.argv.extend(["--wing", args.wing])
+    if args.discoveries:
+        sys.argv.extend(["--discoveries", args.discoveries])
+    if args.decisions:
+        sys.argv.extend(["--decisions", args.decisions])
+    if args.data:
+        sys.argv.extend(["--data", args.data])
+    if args.dry_run:
+        sys.argv.append("--dry-run")
+    return module.main()
+
+
+def cmd_archive(args):
+    """Handle 'palace archive' command."""
+    module = load_script_module("palace_archive")
+    sys.argv = ["palace archive", args.memory_dir]
+    if args.max_lines != 200:
+        sys.argv.extend(["--max-lines", str(args.max_lines)])
+    if args.max_notes_per_wing != 20:
+        sys.argv.extend(["--max-notes-per-wing", str(args.max_notes_per_wing)])
+    if args.archive_age != 90:
+        sys.argv.extend(["--archive-age", str(args.archive_age)])
+    if args.dry_run:
+        sys.argv.append("--dry-run")
+    if args.verbose:
+        sys.argv.append("-v")
+    return module.main()
+
+
+def main():
+    """Main CLI entry point with subcommand routing."""
+    parser = argparse.ArgumentParser(
+        prog="palace",
+        description="Memory Palace CLI — unified memory management for AI context",
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        epilog="""
+Examples:
+  palace init ./memory --wings paper research --name "My Project"
+  palace search ./memory "cost routing"
+  palace stats ./memory
+  palace health ./memory --fix
+  palace map ./memory
+  palace export ./memory --format obsidian --output ./vault
+  palace import transcript.json ./memory --wing paper1
+  palace autosave ./memory --summary "Found key result"
+
+For detailed help on a command:
+  palace <command> --help
+        """
+    )
+
+    # Add global options
+    parser.add_argument(
+        "--version",
+        action="version",
+        version=f"Memory Palace v{__version__}",
+        help="Show version information"
+    )
+
+    # Create subparsers for commands
+    subparsers = parser.add_subparsers(
+        dest="command",
+        help="Command to execute"
+    )
+
+    # === INIT ===
+    init_parser = subparsers.add_parser(
+        "init",
+        help="Initialize a new Memory Palace"
+    )
+    init_parser.add_argument("target_dir", help="Target directory for the palace")
+    init_parser.add_argument(
+        "--wings",
+        nargs="+",
+        help="Wing names to pre-create (space-separated)"
+    )
+    init_parser.add_argument(
+        "--name",
+        help="Project name (defaults to directory name)"
+    )
+    init_parser.add_argument(
+        "--force",
+        action="store_true",
+        help="Overwrite existing palace"
+    )
+    init_parser.add_argument(
+        "-v", "--verbose",
+        action="store_true",
+        help="Verbose output"
+    )
+    init_parser.set_defaults(func=cmd_init)
+
+    # === SEARCH ===
+    search_parser = subparsers.add_parser(
+        "search",
+        help="Search notes in the palace"
+    )
+    search_parser.add_argument("memory_dir", help="Path to memory directory")
+    search_parser.add_argument("query", help="Text to search for")
+    search_parser.add_argument(
+        "--wing",
+        help="Limit search to a specific wing"
+    )
+    search_parser.add_argument(
+        "--case-sensitive",
+        action="store_true",
+        help="Case-sensitive search"
+    )
+    search_parser.add_argument(
+        "--context",
+        type=int,
+        default=2,
+        help="Context lines to show (default: 2)"
+    )
+    search_parser.add_argument(
+        "-v", "--verbose",
+        action="store_true",
+        help="Verbose output"
+    )
+    search_parser.add_argument(
+        "--no-color",
+        action="store_true",
+        help="Disable colored output"
+    )
+    search_parser.set_defaults(func=cmd_search)
+
+    # === HEALTH ===
+    health_parser = subparsers.add_parser(
+        "health",
+        help="Run health checks on the palace"
+    )
+    health_parser.add_argument("memory_dir", help="Path to memory directory")
+    health_parser.add_argument(
+        "--fix",
+        action="store_true",
+        help="Auto-fix safe issues"
+    )
+    health_parser.add_argument(
+        "--json",
+        action="store_true",
+        help="Output as JSON"
+    )
+    health_parser.add_argument(
+        "-v", "--verbose",
+        action="store_true",
+        help="Verbose output"
+    )
+    health_parser.add_argument(
+        "--stale-days",
+        type=int,
+        default=30,
+        help="Flag notes older than N days (default: 30)"
+    )
+    health_parser.set_defaults(func=cmd_health)
+
+    # === STATS ===
+    stats_parser = subparsers.add_parser(
+        "stats",
+        help="Show palace statistics"
+    )
+    stats_parser.add_argument("memory_dir", help="Path to memory directory")
+    stats_parser.set_defaults(func=cmd_stats)
+
+    # === MAP ===
+    map_parser = subparsers.add_parser(
+        "map",
+        help="Generate visual map of the palace"
+    )
+    map_parser.add_argument("memory_dir", help="Path to memory directory")
+    map_parser.add_argument(
+        "--output",
+        help="Output file path (default: memory_dir/palace_map.html)"
+    )
+    map_parser.add_argument(
+        "--format",
+        choices=["mermaid", "html"],
+        default="html",
+        help="Output format (default: html)"
+    )
+    map_parser.add_argument(
+        "-v", "--verbose",
+        action="store_true",
+        help="Verbose output"
+    )
+    map_parser.set_defaults(func=cmd_map)
+
+    # === EXPORT ===
+    export_parser = subparsers.add_parser(
+        "export",
+        help="Export palace to Markdown or Obsidian"
+    )
+    export_parser.add_argument("memory_dir", help="Path to memory directory")
+    export_parser.add_argument(
+        "--format",
+        choices=["markdown", "obsidian"],
+        default="markdown",
+        help="Export format (default: markdown)"
+    )
+    export_parser.add_argument(
+        "--output",
+        help="Output path (file for markdown, directory for obsidian)"
+    )
+    export_parser.set_defaults(func=cmd_export)
+
+    # === IMPORT ===
+    import_parser = subparsers.add_parser(
+        "import",
+        help="Import conversation transcripts"
+    )
+    import_parser.add_argument("transcript_file", help="Path to transcript file (JSON)")
+    import_parser.add_argument("memory_dir", help="Path to memory directory")
+    import_parser.add_argument(
+        "--wing",
+        help="Target wing (auto-detect if omitted)"
+    )
+    import_parser.add_argument(
+        "--date",
+        help="Override date for imported note (YYYY-MM-DD)"
+    )
+    import_parser.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="Preview without writing"
+    )
+    import_parser.set_defaults(func=cmd_import)
+
+    # === AUTOSAVE ===
+    autosave_parser = subparsers.add_parser(
+        "autosave",
+        help="Auto-save session findings"
+    )
+    autosave_parser.add_argument("memory_dir", help="Path to memory directory")
+    autosave_parser.add_argument(
+        "--summary",
+        required=True,
+        help="One-line session summary"
+    )
+    autosave_parser.add_argument(
+        "--wing",
+        help="Target wing (auto-detect if omitted)"
+    )
+    autosave_parser.add_argument(
+        "--discoveries",
+        help="Key findings (semicolon-separated)"
+    )
+    autosave_parser.add_argument(
+        "--decisions",
+        help="Decisions made (semicolon-separated)"
+    )
+    autosave_parser.add_argument(
+        "--data",
+        help="Metrics/numbers discovered"
+    )
+    autosave_parser.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="Preview without writing"
+    )
+    autosave_parser.set_defaults(func=cmd_autosave)
+
+    # === ARCHIVE ===
+    archive_parser = subparsers.add_parser(
+        "archive",
+        help="Archive old notes and manage size"
+    )
+    archive_parser.add_argument("memory_dir", help="Path to memory directory")
+    archive_parser.add_argument(
+        "--max-lines",
+        type=int,
+        default=200,
+        help="Max lines for PALACE.md (default: 200)"
+    )
+    archive_parser.add_argument(
+        "--max-notes-per-wing",
+        type=int,
+        default=20,
+        help="Max notes per wing (default: 20)"
+    )
+    archive_parser.add_argument(
+        "--archive-age",
+        type=int,
+        default=90,
+        help="Archive notes older than N days (default: 90)"
+    )
+    archive_parser.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="Preview without making changes"
+    )
+    archive_parser.add_argument(
+        "-v", "--verbose",
+        action="store_true",
+        help="Verbose output"
+    )
+    archive_parser.set_defaults(func=cmd_archive)
+
+    # Parse arguments
+    args = parser.parse_args()
+
+    # If no command specified, print help
+    if not hasattr(args, "func"):
+        parser.print_help()
+        return 0
+
+    # Execute command
+    try:
+        return args.func(args)
+    except Exception as e:
+        print(f"Error: {e}", file=sys.stderr)
+        return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -28,10 +28,11 @@ def load_memory_palace(memory_dir: Path) -> Tuple[Dict, Dict, str]:
     """
     palace_path = memory_dir / "PALACE.md"
     if not palace_path.exists():
-        raise FileNotFoundError(f"PALACE.md not found at {memory_dir}")
-
-    with open(palace_path, "r", encoding="utf-8") as f:
-        palace_content = f.read()
+        print(f"Warning: PALACE.md not found at {memory_dir}. Proceeding with empty palace content.", file=sys.stderr)
+        palace_content = ""
+    else:
+        with open(palace_path, "r", encoding="utf-8") as f:
+            palace_content = f.read()
 
     # Load wings
     wings = {}

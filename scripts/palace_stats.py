@@ -17,26 +17,13 @@ from datetime import datetime
 from collections import defaultdict
 import re
 
-
-def extract_date_from_filename(filename):
-    """Extract date (YYYY-MM-DD) from filename if present."""
-    match = re.match(r'(\d{4})-(\d{2})-(\d{2})', filename)
-    if match:
-        try:
-            return datetime.strptime(match.group(0), '%Y-%m-%d')
-        except ValueError:
-            return None
-    return None
-
-
-def estimate_tokens(text):
-    """Rough token estimation: ~4 chars per token for English, ~2 for CJK."""
-    english_chars = len([c for c in text if ord(c) < 128])
-    cjk_chars = len([c for c in text if ord(c) >= 0x4E00 and ord(c) <= 0x9FFF])
-
-    english_tokens = english_chars / 4
-    cjk_tokens = cjk_chars / 2
-    return int(english_tokens + cjk_tokens)
+# Import shared utilities (with fallback for backward compatibility)
+try:
+    from palace_utils import estimate_tokens, extract_date_from_filename, format_tokens, format_size
+except ImportError:
+    # Fallback for backward compatibility if utils not available
+    sys.path.insert(0, str(Path(__file__).parent))
+    from palace_utils import estimate_tokens, extract_date_from_filename, format_tokens, format_size
 
 
 def analyze_palace(palace_path):
@@ -44,11 +31,11 @@ def analyze_palace(palace_path):
     palace_path = Path(palace_path)
 
     if not palace_path.exists():
-        print(f"Error: Path does not exist: {palace_path}")
+        print(f"Error: Path does not exist: {palace_path}", file=sys.stderr)
         sys.exit(1)
 
     if not palace_path.is_dir():
-        print(f"Error: Path is not a directory: {palace_path}")
+        print(f"Error: Path is not a directory: {palace_path}", file=sys.stderr)
         sys.exit(1)
 
     stats = {
@@ -70,6 +57,8 @@ def analyze_palace(palace_path):
             'size': os.path.getsize(palace_file),
             'token_estimate': estimate_tokens(content)
         }
+    else:
+        stats['palace_file'] = None
 
     # Scan wings directory
     wings_dir = palace_path / 'wings'
@@ -170,23 +159,13 @@ def analyze_palace(palace_path):
     return stats
 
 
-def format_size(bytes_size):
-    """Format bytes to human-readable size."""
-    for unit in ['B', 'KB', 'MB', 'GB']:
-        if bytes_size < 1024:
-            return f"{bytes_size:.1f}{unit}"
-        bytes_size /= 1024
-    return f"{bytes_size:.1f}TB"
-
-
-def format_tokens(tokens):
-    """Format token count with thousand separator."""
-    return f"{tokens:,}"
-
-
 def print_report(stats):
     """Print formatted statistics report."""
     summary = stats['summary']
+
+    # Print errors first if there are any
+    if stats['palace_file'] is None:
+        print("Warning: PALACE.md: not found", file=sys.stderr)
 
     # Header box
     print("┌" + "─" * 78 + "┐")

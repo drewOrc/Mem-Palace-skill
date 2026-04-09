@@ -278,6 +278,12 @@ The script extracts important lines using heuristics:
         help="Override import date (format: YYYY-MM-DD, default: today)"
     )
 
+    parser.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="Preview note content without writing to disk"
+    )
+
     args = parser.parse_args()
 
     # Validate inputs
@@ -317,21 +323,32 @@ The script extracts important lines using heuristics:
         # Format note
         note_content = format_note_content(highlights, transcript_path)
 
-        # Write to wing
-        wing_path = memory_path / "wings" / args.wing
-        wing_path.mkdir(parents=True, exist_ok=True)
+        if args.dry_run:
+            # Preview mode: print content to stdout instead of writing
+            print(f"[DRY-RUN] Preview for {args.wing}/{date_str}_imported.md:")
+            print("=" * 80)
+            print(note_content)
+            print("=" * 80)
+            print(f"\n[DRY-RUN] Would write to: {memory_path / 'wings' / args.wing / f'{date_str}_imported.md'}")
+            print(f"  Wing: {args.wing}")
+            print(f"  Date: {date_str}")
+            print(f"  Highlights: {len(highlights)}")
+        else:
+            # Normal mode: write to disk
+            wing_path = memory_path / "wings" / args.wing
+            wing_path.mkdir(parents=True, exist_ok=True)
 
-        # Generate filename: YYYY-MM-DD_imported.md
-        note_filename = f"{date_str}_imported.md"
-        note_path = wing_path / note_filename
+            # Generate filename: YYYY-MM-DD_imported.md
+            note_filename = f"{date_str}_imported.md"
+            note_path = wing_path / note_filename
 
-        with open(note_path, "w", encoding="utf-8") as f:
-            f.write(note_content)
+            with open(note_path, "w", encoding="utf-8") as f:
+                f.write(note_content)
 
-        print(f"✓ Note written to {note_path}")
-        print(f"  Wing: {args.wing}")
-        print(f"  Date: {date_str}")
-        print(f"  Highlights: {len(highlights)}")
+            print(f"✓ Note written to {note_path}")
+            print(f"  Wing: {args.wing}")
+            print(f"  Date: {date_str}")
+            print(f"  Highlights: {len(highlights)}")
 
     except json.JSONDecodeError:
         print(f"Error: Invalid JSON in transcript file", file=sys.stderr)
