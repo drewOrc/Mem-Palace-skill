@@ -10,6 +10,8 @@
 
 Memory Palace is an open-source skill/plugin for **Claude Code** and **Cowork** that gives your AI assistant persistent memory across conversations. It uses the MemPalace "Memory Palace" metaphor (wings, notes, tunnels) to organize knowledge so every new session picks up where the last one left off.
 
+**New here?** Open [`welcome.html`](welcome.html) in your browser for an interactive guide.
+
 ## The Problem
 
 You spend an hour discussing architecture decisions with Claude. Next conversation? It remembers nothing. You re-explain, re-share context, waste time.
@@ -42,11 +44,31 @@ memory/
 
 Download the `.skill` file from [Releases](../../releases) and install it in Cowork.
 
-### Option 2: Claude Code / Manual Install
+### Option 2: Use the Unified CLI
+
+Clone the repo and use the `palace` command for all operations:
 
 ```bash
 # Clone into your project's skill directory
 git clone https://github.com/drewOrc/Mem-Palace-skill.git .claude/skills/memory-palace
+
+# Initialize a new palace
+cd /path/to/your/project
+.claude/skills/memory-palace/palace init ./memory --wings paper1 paper2 research --name "My Project"
+
+# All operations via unified CLI
+.claude/skills/memory-palace/palace search ./memory "keyword"
+.claude/skills/memory-palace/palace health ./memory
+.claude/skills/memory-palace/palace stats ./memory
+.claude/skills/memory-palace/palace map ./memory
+.claude/skills/memory-palace/palace archive ./memory --dry-run
+```
+
+Or add the skill directory to your PATH for shorter syntax:
+```bash
+export PATH="/path/to/Mem-Palace-skill:$PATH"
+palace init ./memory --wings project,research
+palace search ./memory "keyword"
 ```
 
 ### Option 3: Just Use the Structure
@@ -66,6 +88,24 @@ Once installed, just talk to Claude naturally:
 | *"Export palace"* | Exports to Markdown or Obsidian vault format |
 | *"Continue working on X"* | Claude auto-loads relevant wing context |
 
+## CLI Reference
+
+All commands run via `palace <command>`. Use `palace help` to see all options.
+
+| Command | Purpose |
+|---------|---------|
+| `palace init` | Scaffold a new palace structure |
+| `palace search` | Full-text search across notes |
+| `palace health` | Validate structure, find stale notes |
+| `palace stats` | Show palace metrics (wings, notes, token counts) |
+| `palace map` | Generate Mermaid visualization |
+| `palace archive` | Move old notes to archive |
+| `palace export` | Export to Markdown or Obsidian format |
+| `palace import` | Import from conversation transcripts |
+| `palace autosave` | Toggle automatic save hooks |
+
+**Note:** You can also run individual scripts directly from `scripts/` (e.g., `python scripts/palace_search.py ./memory "query"`).
+
 ## Features
 
 ### Core: Read & Write Memory
@@ -73,11 +113,45 @@ Once installed, just talk to Claude naturally:
 - Saves notes with structured format (key content, connections, references)
 - Updates hot cache table in PALACE.md
 
+### Auto-Save
+Memory persists automatically without manual save prompts. `palace_autosave.py` integrates with conversation hooks to detect significant findings and commit them to the palace. This is the key differentiator from manual memory systems — your insights are captured even if you forget to say "save to palace."
+
+```bash
+# Hooks automatically trigger on conversation end
+# No manual intervention needed
+```
+
+### Archive
+Keep your palace lean by archiving old or completed notes:
+
+```bash
+palace archive ./memory --older-than 90  # days
+# Or preview changes first
+palace archive ./memory --older-than 90 --dry-run
+```
+
+Stale notes are moved to `memory/archive/` while keeping reference links intact.
+
+### Tunnel Auto-Suggest
+Claude proactively suggests cross-wing connections when saving notes. If a new finding relates to multiple wings, the skill automatically creates tunnel entries to link them together. This surfaces unexpected patterns and prevents knowledge silos.
+
+### Hall Classification
+Optional sub-organization within wings for crowded memory spaces. Group related notes under a "hall" (subdirectory) while maintaining the same PALACE.md index structure.
+
+```
+wings/my-project/
+├── hall_architecture/
+│   ├── 2026-04-08_api-design.md
+│   └── 2026-04-09_database-schema.md
+└── hall_deployment/
+    └── 2026-04-10_ci-cd-pipeline.md
+```
+
 ### Visualization
 Generate an interactive map of your entire memory palace:
 
 ```bash
-python scripts/palace_map.py ./memory
+palace map ./memory
 # Outputs: palace_map.mermaid + palace_map.html
 ```
 
@@ -85,7 +159,7 @@ python scripts/palace_map.py ./memory
 See how your palace is growing:
 
 ```bash
-python scripts/palace_stats.py ./memory
+palace stats ./memory
 ```
 
 ```
@@ -99,22 +173,39 @@ python scripts/palace_stats.py ./memory
 └──────────────────────────────────────┘
 ```
 
+### Search
+Full-text search across all notes with context display:
+
+```bash
+palace search ./memory "your search term"
+# Displays matching notes with surrounding context
+```
+
+### Health Check
+Validate palace structure and identify stale notes or orphaned tunnels:
+
+```bash
+palace health ./memory
+# Reports issues and suggestions for maintenance
+```
+
 ### Import / Export
 
 **Export to Obsidian:**
 ```bash
-python scripts/palace_export.py ./memory --format obsidian --output ./my-vault
+palace export ./memory --format obsidian --output ./my-vault
 ```
 
 **Export to single Markdown:**
 ```bash
-python scripts/palace_export.py ./memory --format markdown --output palace_backup.md
+palace export ./memory --format markdown --output palace_backup.md
 ```
 
 **Import from Claude/ChatGPT transcript:**
 ```bash
-python scripts/palace_import.py transcript.json ./memory --wing my-project
+palace import transcript.json ./memory --wing my-project --dry-run
 ```
+(Use `--dry-run` to preview changes before committing)
 
 ## CLAUDE.md Snippet
 
@@ -146,20 +237,33 @@ The hot cache pattern (PALACE.md) mirrors what MemPalace calls "wake-up": load ~
 
 ```
 memory-palace/
-├── SKILL.md              # Skill definition (instructions for Claude)
+├── palace               # Unified CLI entry point (executable)
+├── SKILL.md            # Skill definition (instructions for Claude)
 ├── scripts/
-│   ├── palace_map.py     # Mermaid visualization generator
-│   ├── palace_stats.py   # Statistics analyzer
-│   ├── palace_export.py  # Export to Markdown/Obsidian
-│   └── palace_import.py  # Import from conversation transcripts
-├── example/              # Example palace you can copy into your project
+│   ├── __init__.py
+│   ├── palace_utils.py  # Shared utility module
+│   ├── palace_map.py    # Mermaid visualization generator
+│   ├── palace_stats.py  # Statistics analyzer
+│   ├── palace_search.py # Full-text search with context
+│   ├── palace_health.py # Validate structure, find stale notes
+│   ├── palace_init.py   # Scaffold a new palace
+│   ├── palace_export.py # Export to Markdown/Obsidian
+│   ├── palace_import.py # Import from conversation transcripts
+│   ├── palace_autosave.py # Auto-detect and save findings (key differentiator)
+│   ├── palace_archive.py  # Archive old notes to keep palace lean
+│   └── test_palace.py   # Unit tests for all scripts
+├── hooks/
+│   └── README.md        # Integration guide for auto-save hooks
+├── example/             # Example palace you can copy into your project
 │   └── memory/
 │       ├── PALACE.md
 │       ├── wings/...
 │       └── tunnels/...
 ├── README.md
-└── README_zh.md          # Chinese documentation
+└── README_zh.md         # Chinese documentation
 ```
+
+**Note:** Individual scripts can also be run directly (e.g., `python scripts/palace_search.py ./memory "query"`), but the unified `palace` CLI is recommended for convenience.
 
 ## Requirements
 
@@ -171,10 +275,16 @@ memory-palace/
 
 PRs welcome! Some ideas:
 
-- [ ] Auto-detect when to save (instead of waiting for user to say "save to palace")
-- [ ] Semantic search across notes (optional ChromaDB integration)
+- [x] Auto-detect when to save (instead of waiting for user to say "save to palace") — `palace_autosave.py` is live
+- [x] Search across notes — `palace_search.py` is live
+- [x] Health check system — `palace_health.py` validates structure
+- [x] Initialize new palace — `palace_init.py` scaffolds from CLI
+- [ ] Web UI dashboard for palace browsing
+- [ ] Git integration (auto-commit palace changes)
+- [ ] Support for image/PDF notes
 - [ ] VS Code extension for palace navigation
 - [ ] Support for other AI assistants (Cursor, Copilot)
+- [ ] ChromaDB-backed semantic search (optional enhancement)
 
 ## License
 
