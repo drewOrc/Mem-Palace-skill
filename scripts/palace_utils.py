@@ -184,8 +184,8 @@ def scan_memory_structure(memory_dir):
                     match = re.search(pattern, content)
                     if match:
                         connects_str = match.group(1)
-                        # Parse wing names separated by ↔, <->, -, etc.
-                        wings = re.split(r'[↔<>-]+', connects_str)
+                        # Split on ↔, <->, or <> (NOT bare -, which appears in wing names)
+                        wings = re.split(r'\s*↔\s*|\s*<-?>\s*', connects_str)
                         connects = [w.strip() for w in wings if w.strip()]
                         break
 
